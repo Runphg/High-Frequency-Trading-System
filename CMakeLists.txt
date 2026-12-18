@@ -1,32 +1,43 @@
-cmake_minimum_required(VERSION 3.10)
-project(HighFrequencyTradingSystem)
+cmake_minimum_required(VERSION 3.16)
+project(RealtimeRiskSystem CXX)
 
-# C++ 17 표준 사용
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Apple Silicon 맥북의 Homebrew 기본 경로 설정
-include_directories(/opt/homebrew/include)
-link_directories(/opt/homebrew/lib)
+# 빌드 종류를 정하지 않으면 최적화 빌드로 한다.
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
 
-# ⭐ 수정됨: mysql-client 헤더 경로를 하위 폴더(/mysql)까지 정확하게 지정 ⭐
-include_directories(/opt/homebrew/opt/mysql-client/include/mysql)
-link_directories(/opt/homebrew/opt/mysql-client/lib)
+if(APPLE)
+  # Apple Silicon 맥의 Homebrew 경로
+  set(BREW /opt/homebrew)
+  include_directories(
+    ${BREW}/include
+    ${BREW}/opt/mysql-client/include/mysql
+    ${BREW}/opt/libomp/include)
+  link_directories(
+    ${BREW}/lib
+    ${BREW}/opt/mysql-client/lib
+    ${BREW}/opt/libomp/lib)
+  # AppleClang은 OpenMP 옵션을 이렇게 넘겨야 한다.
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Xpreprocessor -fopenmp")
+  set(OPENMP_LIB omp)
+else()
+  # 리눅스: apt install librdkafka-dev libmysqlclient-dev
+  find_package(OpenMP REQUIRED)
+  include_directories(/usr/include/mysql)
+  set(OPENMP_LIB OpenMP::OpenMP_CXX)
+endif()
 
-# libomp (OpenMP) 경로 명시적 지정
-include_directories(/opt/homebrew/opt/libomp/include)
-link_directories(/opt/homebrew/opt/libomp/lib)
+# VaR 계산 부분
+add_library(risk STATIC src/risk.cpp)
+target_link_libraries(risk PUBLIC ${OPENMP_LIB})
 
-# Mac(AppleClang)을 위한 OpenMP 컴파일러 플래그 강제 주입
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Xpreprocessor -fopenmp")
+# Kafka에서 시세를 받아 계산하고 MySQL에 기록하는 프로그램
+add_executable(worker src/main.cpp src/db.cpp)
+target_link_libraries(worker PRIVATE risk rdkafka++ mysqlclient pthread)
 
-# src/main.cpp 파일을 컴파일하여 'worker'라는 실행 파일 생성
-add_executable(worker src/main.cpp)
-
-# 필수 라이브러리들을 실행 파일에 연결
-target_link_libraries(worker PRIVATE
-    omp
-    rdkafka++
-    mysqlclient
-    pthread
-)
+# Kafka와 MySQL 없이 계산만 확인하는 프로그램
+add_executable(var_bench src/bench.cpp)
+target_link_libraries(var_bench PRIVATE risk)
