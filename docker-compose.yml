@@ -3,7 +3,8 @@ services:
     image: confluentinc/cp-kafka:7.5.0
     container_name: risk-kafka
     ports:
-      - "9092:9092"
+      # 이 컴퓨터에서만 접속할 수 있게 연다. 인증이 없으므로 밖으로 열지 않는다.
+      - "127.0.0.1:9092:9092"
     environment:
       # KRaft 모드 (ZooKeeper 없이 실행)
       KAFKA_NODE_ID: 1
@@ -21,7 +22,7 @@ services:
     image: mysql:8.0
     container_name: risk-mysql
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     environment:
       # 값은 .env 파일에서 읽는다 (.env.example 참고)
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 파일에 MYSQL_ROOT_PASSWORD를 설정하세요}
@@ -30,6 +31,9 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?.env 파일에 MYSQL_PASSWORD를 설정하세요}
     volumes:
       - mysql_data:/var/lib/mysql
+      # 테이블 생성과 worker 계정 권한 설정
+      - ./db/setup.sh:/docker-entrypoint-initdb.d/setup.sh:ro
+      - ./db/schema.sql:/opt/risk/schema.sql:ro
 
 volumes:
   mysql_data:

@@ -58,37 +58,6 @@ MYSQL* db_connect(const DbConfig& cfg, std::string& err) {
     return conn;
 }
 
-bool db_create_tables(MYSQL* conn, std::string& err) {
-    const char* tick_var =
-        "CREATE TABLE IF NOT EXISTS tick_var ("
-        " id BIGINT AUTO_INCREMENT PRIMARY KEY,"
-        " run_id VARCHAR(40) NOT NULL,"
-        " batch_no INT NOT NULL,"
-        " symbol VARCHAR(16) NOT NULL,"
-        " price DECIMAL(12,2) NOT NULL,"
-        " volume INT NOT NULL,"
-        " position_value DECIMAL(16,2) NOT NULL,"
-        " var_99 DECIMAL(16,2) NOT NULL,"
-        " tick_time DATETIME(6) NULL,"
-        " created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,"
-        " CHECK (price > 0), CHECK (volume > 0), CHECK (var_99 >= 0),"
-        " INDEX idx_run_batch (run_id, batch_no)"
-        ")";
-    const char* batch_log =
-        "CREATE TABLE IF NOT EXISTS risk_batch_log ("
-        " id INT AUTO_INCREMENT PRIMARY KEY,"
-        " run_id VARCHAR(40) NOT NULL,"
-        " thread_cnt INT NOT NULL,"
-        " batch_no INT NOT NULL,"
-        " batch_size INT NOT NULL,"
-        " invalid_cnt INT NOT NULL,"
-        " compute_ms DOUBLE NOT NULL,"
-        " db_ms DOUBLE NOT NULL,"
-        " log_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
-        ")";
-    return run(conn, tick_var, err) && run(conn, batch_log, err);
-}
-
 bool db_write_results(MYSQL* conn, const std::string& run_id, int batch_no,
                       const std::vector<Tick>& ticks, const std::vector<TickRisk>& results,
                       std::string& err) {

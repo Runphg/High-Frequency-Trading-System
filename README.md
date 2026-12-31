@@ -39,6 +39,8 @@ worker는 배치마다 다음 순서로 일합니다.
 - **결과는 묶어서 기록합니다.** 5,000건을 INSERT 한 문장으로 넣습니다. InnoDB에서 한 문장은 전부 들어가거나 전부 실패합니다.
 - **기록이 끝난 뒤에만 Kafka 위치를 저장합니다.** 기록 중에 멈추면 다시 실행했을 때 그 배치부터 처리하므로 빠지는 시세가 없습니다.
 - **접속 정보는 코드에 적지 않습니다.** `.env` 파일에서 읽고, `.env`는 Git에 올리지 않습니다.
+- **worker 계정은 기록을 추가만 할 수 있습니다.** 테이블은 관리자가 만들고 worker에는 INSERT 권한만 줍니다. worker 계정으로는 이미 남긴 기록을 읽거나 고치거나 지울 수 없습니다 (`db/setup.sh`).
+- **Kafka와 MySQL은 이 컴퓨터에서만 접속할 수 있습니다.** 포트를 127.0.0.1에만 엽니다. Kafka 인증과 암호화는 아직 넣지 않았습니다.
 
 ## 계산 검증 (`var_bench`)
 
@@ -55,8 +57,12 @@ src/
   db.hpp, db.cpp       MySQL 접속, 테이블 생성, 결과 기록
   main.cpp             worker: Kafka 수신부터 기록까지
   bench.cpp            var_bench: 계산 검증과 속도 측정
+db/
+  schema.sql           테이블 정의
+  setup.sh             테이블 생성, worker 계정 권한 설정
 scripts/
   producer.py          가상 시세 생성
+  check_privileges.sh  worker 계정 권한 확인
   run_experiment.sh    스레드 수별 측정
   plot_results.py      측정 결과 그래프
 results/               측정 결과 (csv, 그래프, 로그)
@@ -76,6 +82,12 @@ cp .env.example .env
 
 # 3. Kafka와 MySQL 실행
 docker compose up -d
+
+# 예전 버전으로 만든 데이터가 이미 있으면 한 번만 실행 (기존 기록은 남습니다)
+docker compose exec mysql /docker-entrypoint-initdb.d/setup.sh
+
+# worker 계정 권한 확인
+./scripts/check_privileges.sh
 
 # 4. 빌드
 cmake -S . -B build
