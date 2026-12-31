@@ -29,7 +29,6 @@ struct BatchLog {
 
 bool load_db_config(DbConfig& cfg, std::string& err);
 MYSQL* db_connect(const DbConfig& cfg, std::string& err);
-bool db_create_tables(MYSQL* conn, std::string& err);
 
 // 배치의 계산 결과를 INSERT 한 번으로 tick_var에 기록한다.
 bool db_write_results(MYSQL* conn, const std::string& run_id, int batch_no,

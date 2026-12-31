@@ -50,6 +50,7 @@ int main(int argc, char* argv[]) {
     omp_set_num_threads(threads);
 
     // 1. MySQL 연결
+    // 테이블은 관리자가 미리 만든다(db/setup.sh). worker 계정은 INSERT만 할 수 있다.
     std::string err;
     DbConfig db_cfg;
     if (!load_db_config(db_cfg, err)) {
@@ -59,11 +60,6 @@ int main(int argc, char* argv[]) {
     MYSQL* conn = db_connect(db_cfg, err);
     if (conn == nullptr) {
         std::cerr << "MySQL 연결 실패: " << err << std::endl;
-        return 1;
-    }
-    if (!db_create_tables(conn, err)) {
-        std::cerr << "테이블 생성 실패: " << err << std::endl;
-        mysql_close(conn);
         return 1;
     }
 
